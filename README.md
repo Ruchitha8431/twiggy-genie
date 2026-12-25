@@ -366,3 +366,37 @@ demo script.
   `ORDER_STEP_SECONDS=5` for demos.
 - **Voice buttons:** speech recognition needs a Chromium-based browser and
   microphone permission; typing always works.
+## Test logins
+
+No shared password is needed. Create a fresh test account from the
+sign-up page, for example city Bengaluru, diet Veg, allergen Peanut,
+budget 500. For automated tests and MCP clients, use
+POST /api/eval/token as described above; every call creates a fresh
+isolated user and returns a bearer token for /mcp.
+
+## Feature status
+
+Done: auth and profiles, restaurant and dish search, menus,
+multi-restaurant carts, preview and confirmation, order tracking and
+cancellation, authenticated Streamable HTTP MCP server, Genie web
+agent with streaming replies and visible tool trace, guardrails in
+code, smart extras, mood finder, budget meal builder, group orders
+with voting and split bill, voice input/output where the browser
+supports it, Hinglish prompts, preference memory, evals and tests.
+
+Known limits: Genie uses a deterministic planner instead of an
+external LLM, so very new phrasing may get one clarifying question.
+Saved restaurants are browser-local. The free deployment may sleep
+after inactivity, so the first request can be slow. SQLite is used
+for single-instance deployment; Postgres is the production scale-up
+path described in ARCHITECTURE.md.
+
+## AI usage log
+
+I used an AI assistant during development for brainstorming,
+implementation help, debugging, test writing and documentation
+drafting. I reviewed the product behaviour myself, tested the website
+flows, reported mistakes from real use, and asked for fixes until the
+flows worked. The final design choices, guardrail behaviour and
+submission checks were reviewed by me. No secrets or personal data
+are included in this repository.
