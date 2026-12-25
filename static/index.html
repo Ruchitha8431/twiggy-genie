@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Twiggy Genie — find food, ask Genie to order for you, and track your delivery safely.">
+  <title>Twiggy Genie</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- ======================= AUTH ======================= -->
+  <section id="auth-view" class="auth-view" aria-labelledby="auth-title">
+    <div class="auth-card">
+      <div class="brand brand-large">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <div>
+          <h1 id="auth-title">Twiggy Genie</h1>
+          <p>Find food you like, ask Genie to order it for you, and track it until it arrives.</p>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Log in or create an account">
+        <button id="tab-login" class="tab is-active" role="tab" aria-selected="true" aria-controls="login-form" type="button">I already have an account</button>
+        <button id="tab-signup" class="tab" role="tab" aria-selected="false" aria-controls="signup-form" type="button">Create a new account</button>
+      </div>
+
+      <p id="auth-error" class="alert alert-error" role="alert" hidden></p>
+
+      <form id="login-form" class="form" novalidate>
+        <label>Your email address
+          <input id="login-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+        </label>
+        <label>Your password
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required placeholder="Your password">
+        </label>
+        <button id="login-submit" class="btn btn-primary btn-block" type="submit">Log in and see food</button>
+        <p class="muted small">New here? Choose “Create a new account”. We will ask what food you eat, ingredients you must avoid, and your usual budget so Genie can keep every order safe.</p>
+      </form>
+
+      <form id="signup-form" class="form" novalidate hidden>
+        <div class="form-grid">
+          <label>Your name
+            <input id="signup-name" name="name" type="text" autocomplete="name" required placeholder="Your name">
+          </label>
+          <label>Your email address
+            <input id="signup-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+          </label>
+        </div>
+        <label>Create a password
+          <input id="signup-password" name="password" type="password" autocomplete="new-password" required minlength="6" placeholder="At least 6 characters">
+        </label>
+        <label>Where should food be delivered?
+          <input id="signup-address" name="address" type="text" autocomplete="street-address" placeholder="Flat, street, area">
+        </label>
+        <div class="form-grid">
+          <label>Your city
+            <select id="signup-city" name="city"></select>
+          </label>
+          <label>What food do you eat?
+            <select id="signup-diet" name="diet">
+              <option value="veg">Vegetarian</option>
+              <option value="jain">Jain</option>
+              <option value="eggetarian">Eggetarian</option>
+              <option value="nonveg">Non-vegetarian</option>
+            </select>
+          </label>
+        </div>
+        <fieldset class="allergens">
+          <legend>Ingredients that can make you ill — warn me about these</legend>
+          <p class="muted small">Tick every ingredient Genie should warn you about before adding a dish.</p>
+          <div id="signup-allergens" class="check-row"></div>
+        </fieldset>
+        <label>Your usual maximum budget for one order (₹)
+          <input id="signup-budget" name="budget" type="number" min="0" step="50" inputmode="numeric" placeholder="e.g. 500">
+        </label>
+        <button id="signup-submit" class="btn btn-primary btn-block" type="submit">Create my account</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ======================= APP ======================= -->
+  <div id="app-view" hidden>
+    <header class="header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <div>
+          <strong>Twiggy Genie</strong>
+          <span class="brand-sub">Find food, order safely, track delivery</span>
+        </div>
+      </div>
+      <button id="location-chip" class="location-chip" type="button" title="Change your delivery city and food preferences">📍 Deliver to your city</button>
+      <nav class="header-actions" aria-label="Account">
+        <span id="user-chip" class="user-chip" title="Your saved food preferences"></span>
+        <button id="open-group" class="btn btn-ghost" type="button">👥 Order together with friends</button>
+        <button id="open-profile" class="btn btn-ghost" type="button">My food preferences</button>
+        <button id="logout" class="btn btn-ghost" type="button">Log out</button>
+      </nav>
+    </header>
+
+
+    <section class="food-hero" aria-labelledby="hero-title">
+      <div class="food-hero-text">
+        <p class="hero-eyebrow">🍽 Fresh, colourful and made for you</p>
+        <h2 id="hero-title">Hungry? Let’s find something tasty.</h2>
+        <p>Type a food you love, tap a restaurant’s arrow to see all its dishes right there, and add food from one restaurant or many — each sends its own parcel, with free delivery from each.</p>
+        <form id="hero-search-form" class="hero-search" role="search">
+          <label class="sr-only" for="hero-search-input">Type a food you want</label>
+          <input id="hero-search-input" type="search" placeholder="Type a food you want: dosa, biryani, paneer…">
+          <button class="btn btn-primary" type="submit">Find food</button>
+        </form>
+        <p class="hero-note">⚠️ If a dish does not match your food choices, we warn you clearly first — then you decide. Nothing is blocked without telling you why.</p>
+      </div>
+      <svg class="food-hero-art" viewBox="0 0 540 310" role="img"
+        aria-label="A colourful illustrated food scene with a dosa, a biryani bowl, vegetables, a sweet dessert and a delivery rider">
+        <defs>
+          <linearGradient id="hero-sky" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ffe9c9"/><stop offset=".55" stop-color="#ffd9b8"/><stop offset="1" stop-color="#ffc9a8"/>
+          </linearGradient>
+          <linearGradient id="hero-bowl" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#e4572e"/><stop offset="1" stop-color="#b42318"/>
+          </linearGradient>
+          <linearGradient id="hero-dosa" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#f7c948"/><stop offset="1" stop-color="#dd8a1d"/>
+          </linearGradient>
+        </defs>
+        <rect width="540" height="310" rx="26" fill="url(#hero-sky)"/>
+        <circle cx="468" cy="52" r="34" fill="#ffb703" opacity=".85"/>
+        <circle cx="70" cy="58" r="20" fill="#ffffff" opacity=".55"/>
+        <circle cx="120" cy="40" r="12" fill="#ffffff" opacity=".45"/>
+        <ellipse cx="270" cy="282" rx="240" ry="20" fill="#e4572e" opacity=".16"/>
+        <g class="hero-float">
+          <ellipse cx="128" cy="222" rx="96" ry="30" fill="#ffffff"/>
+          <ellipse cx="128" cy="216" rx="82" ry="24" fill="#fff4e8"/>
+          <path d="M52 214 Q128 108 206 214 Q128 240 52 214Z" fill="url(#hero-dosa)"/>
+          <path d="M78 202 Q128 132 180 202" fill="none" stroke="#b96a12" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+          <circle cx="66" cy="240" r="17" fill="#177245"/><circle cx="66" cy="236" r="12" fill="#8fd0a8"/>
+          <circle cx="196" cy="240" r="17" fill="#ffffff"/><circle cx="196" cy="236" r="12" fill="#f2a03d"/>
+        </g>
+        <g class="hero-float hero-float-delay">
+          <path d="M286 118 q-14 -22 0 -38 q14 -16 0 -34" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" opacity=".8"/>
+          <path d="M340 118 q-14 -22 0 -38 q14 -16 0 -34" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" opacity=".65"/>
+          <ellipse cx="316" cy="150" rx="86" ry="34" fill="#fff7e8"/>
+          <ellipse cx="316" cy="142" rx="72" ry="27" fill="#f7c948"/>
+          <circle cx="282" cy="136" r="7" fill="#177245"/><circle cx="318" cy="128" r="7" fill="#177245"/>
+          <circle cx="350" cy="140" r="7" fill="#e4572e"/><circle cx="300" cy="150" r="6" fill="#ffffff"/>
+          <circle cx="336" cy="152" r="6" fill="#ffffff"/><circle cx="368" cy="130" r="6" fill="#7a2e8f"/>
+          <path d="M232 152 h168 q-12 78 -84 78 q-72 0 -84 -78Z" fill="url(#hero-bowl)"/>
+          <rect x="282" y="228" width="68" height="12" rx="6" fill="#7a2e1d"/>
+        </g>
+        <g class="hero-float hero-float-late">
+          <path d="M452 150 q34 -8 40 20 q-30 16 -52 -2 q0 -14 12 -18Z" fill="#177245"/>
+          <path d="M438 168 l-38 58 l18 8 l34 -52Z" fill="#f2762e"/>
+          <circle cx="462" cy="212" r="27" fill="#d90429"/>
+          <path d="M462 186 q6 -14 20 -16 q-4 14 -14 20" fill="#177245"/>
+          <path d="M96 92 q30 -26 58 -8 q-22 26 -58 8Z" fill="#63b06b"/>
+          <path d="M120 118 q-30 4 -34 30 q28 6 40 -16Z" fill="#d90429"/>
+        </g>
+        <g class="hero-float hero-float-delay">
+          <ellipse cx="452" cy="276" rx="52" ry="13" fill="#ffffff"/>
+          <path d="M408 262 h88 q-8 26 -44 26 q-36 0 -44 -26Z" fill="#7a2e8f"/>
+          <circle cx="432" cy="256" r="14" fill="#8a4b1f"/><circle cx="458" cy="250" r="15" fill="#a35a24"/>
+          <circle cx="480" cy="258" r="13" fill="#8a4b1f"/>
+          <circle cx="458" cy="240" r="4" fill="#63b06b"/>
+        </g>
+        <g class="hero-rider">
+          <rect x="176" y="238" width="44" height="38" rx="8" fill="#14213d"/>
+          <path d="M188 252 h20 M198 244 v18" stroke="#f7c948" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="238" cy="214" r="13" fill="#8a5a3b"/>
+          <path d="M226 206 a14 14 0 0 1 26 2 l-26 4Z" fill="#e4572e"/>
+          <path d="M238 228 q22 8 30 26 l-34 8 q-8 -20 4 -34Z" fill="#177245"/>
+          <path d="M224 262 q34 -22 58 -4 l10 16 h-76Z" fill="#e4572e"/>
+          <circle cx="224" cy="282" r="14" fill="#14213d"/><circle cx="224" cy="282" r="6" fill="#ffffff"/>
+          <circle cx="300" cy="282" r="14" fill="#14213d"/><circle cx="300" cy="282" r="6" fill="#ffffff"/>
+        </g>
+      </svg>
+    </section>
+    <section class="how-it-works" aria-labelledby="how-title">
+      <div>
+        <h2 id="how-title">How Twiggy Genie works</h2>
+        <p>Choose food yourself, or simply tell Genie what you feel like eating.</p>
+      </div>
+      <ol class="how-steps">
+        <li><strong>1. Find food</strong><span>Search restaurants or ask Genie in your own words.</span></li>
+        <li><strong>2. Check before ordering</strong><span>See the dishes and total price. Nothing is ordered until you say yes.</span></li>
+        <li><strong>3. Track your delivery</strong><span>Follow your food from the restaurant to your door.</span></li>
+      </ol>
+      <p class="safety-banner">✓ Genie checks your food choices and ingredients you must avoid, warns you clearly if a dish does not match, and lets you decide. Closed restaurants cannot take orders.</p>
+    </section>
+
+        <section class="mood-budget" aria-label="Food mood and budget meal ideas">
+      <div class="card mood-card">
+        <h2>What are you in the mood for?</h2>
+        <p class="muted small">Tap a mood and Genie will show 3 related options, with clear warnings if something does not match your food choices. Nothing is added until you choose.</p>
+        <div class="mood-grid">
+          <button class="chip mood-btn" type="button" data-mood-prompt="I am in the mood for spicy food">🌶 Spicy</button>
+          <button class="chip mood-btn" type="button" data-mood-prompt="I am in the mood for light and healthy food">🥗 Light and healthy</button>
+          <button class="chip mood-btn" type="button" data-mood-prompt="I am in the mood for comfort food">🍲 Comfort food</button>
+          <button class="chip mood-btn" type="button" data-mood-prompt="I am in the mood for something sweet">🍮 Sweet</button>
+          <button class="chip mood-btn" type="button" data-mood-prompt="I am in the mood for high protein food">💪 High protein</button>
+          <button class="chip mood-btn" type="button" data-mood-prompt="Surprise me with something tasty">✨ Surprise me</button>
+        </div>
+      </div>
+      <form id="budget-meal-form" class="card budget-card">
+        <h2>Build my meal in my budget</h2>
+        <p class="muted small">Genie builds a main dish plus a side or dessert from one restaurant, within your budget and checked against your food choices.</p>
+        <label>Your budget for the full meal (₹)
+          <input id="budget-meal-amount" type="number" min="150" step="50" inputmode="numeric" placeholder="e.g. 500">
+        </label>
+        <button id="budget-meal-submit" class="btn btn-primary" type="submit">Build my meal</button>
+        <p class="muted small">Smart extras for main dishes: extra cheese +₹40, extra paneer +₹60, extra chicken +₹80, extra egg +₹30, extra vegetables +₹25. Genie always asks before adding an extra.</p>
+      </form>
+    </section>
+
+    <main id="main" class="layout">
+      <!-- ===== Browse column ===== -->
+      <section class="column column-browse" aria-labelledby="browse-title">
+        <h2 id="browse-title" class="column-title">Find restaurants and food</h2>
+        <p class="section-help">You do not need to know a restaurant name. Start with the food you want, and we will show restaurants that actually serve it.</p>
+
+        <div class="food-discovery" aria-label="Popular foods people order">
+          <h3>What food do you want?</h3>
+          <p class="muted small">Popular foods people order in your city — tap one to see restaurants that serve it.</p>
+          <div id="popular-foods" class="btn-row"></div>
+        </div>
+
+        <div class="quick-choices" aria-label="Quick food choices">
+          <h3>Quick choices</h3>
+          <p class="muted small">Tap one and we will set the choices for you.</p>
+          <div class="btn-row">
+            <button class="chip quick-choice" type="button" data-quick="under-200">Food under ₹200</button>
+            <button class="chip quick-choice" type="button" data-quick="fast">Fast delivery (30 minutes or less)</button>
+            <button class="chip quick-choice" type="button" data-quick="top-rated">Top rated by customers</button>
+            <button class="chip quick-choice" type="button" data-quick="vegetarian">Vegetarian food only</button>
+            <button class="chip quick-choice" type="button" data-quick="south-indian">South Indian food</button>
+            <button id="saved-only" class="chip quick-choice" type="button" aria-pressed="false">♥ Saved restaurants (0)</button>
+          </div>
+        </div>
+
+        <form id="restaurant-filters" class="card filters" aria-label="Choose what food to show">
+          <label for="filter-query">Type a food you want
+            <input id="filter-query" type="search" placeholder="Type a food you want: dosa, paneer, idli…">
+          </label>
+          <p class="muted small">Food search only shows restaurants that serve that dish. You can also type a restaurant name if you already know one.</p>
+          <div class="form-grid">
+            <label>City
+              <select id="filter-city"><option value="">Show every city</option></select>
+            </label>
+            <label>Type of food
+              <select id="filter-cuisine"><option value="">All types of food</option></select>
+            </label>
+            <label>Highest price for one dish (₹)
+              <input id="filter-max-price" type="number" min="0" step="50" inputmode="numeric" placeholder="No limit">
+            </label>
+            <label>Customer rating at least
+              <select id="filter-min-rating">
+                <option value="">Any rating</option>
+                <option value="3.5">3.5 stars or more</option>
+                <option value="4">4.0 stars or more</option>
+                <option value="4.5">4.5 stars or more</option>
+              </select>
+            </label>
+            <label>Delivery time: no more than (minutes)
+              <input id="filter-max-eta" type="number" min="0" step="5" inputmode="numeric" placeholder="No limit">
+            </label>
+            <label>Show results in this order
+              <select id="filter-sort">
+                <option value="recommended">Best matches first</option>
+                <option value="rating">Highest customer rating first</option>
+                <option value="eta">Fastest delivery first</option>
+                <option value="price">Cheapest dishes first</option>
+              </select>
+            </label>
+          </div>
+          <label class="check-inline">
+            <input id="filter-veg-only" type="checkbox"> Show vegetarian food only
+          </label>
+          <div class="btn-row">
+            <button id="filter-apply" class="btn btn-primary" type="submit">Show matching restaurants</button>
+            <button id="filter-clear" class="btn btn-secondary" type="button">Remove all choices</button>
+          </div>
+          <p class="muted small">Choices update automatically as you change them. Delivery time includes cooking time and travel time.</p>
+          <p id="active-filters" class="active-filters" aria-live="polite"></p>
+        </form>
+
+        <p id="browse-status" class="muted small" role="status" aria-live="polite"></p>
+        <div id="restaurant-list" class="stack" aria-live="polite"></div>
+
+      </section>
+
+      <!-- ===== Genie chat column ===== -->
+      <section class="column column-chat" aria-labelledby="chat-title">
+        <div class="panel-head">
+          <h2 id="chat-title" class="column-title">🧞 Ask Genie to order for you</h2>
+          <div class="btn-row">
+            <label class="check-inline" title="Read Genie’s replies aloud">
+              <input id="voice-reply" type="checkbox"> Read replies aloud
+            </label>
+            <button id="chat-clear" class="btn btn-secondary btn-small" type="button">Start a new conversation</button>
+          </div>
+        </div>
+
+        <p class="section-help">Tell Genie what you want in normal words. Genie will check the price, delivery time, your food choices and ingredients you must avoid — then ask before ordering.</p>
+        <h3 class="sub-title">Ideas picked for you</h3>
+        <p class="muted small">Tap an idea to ask Genie about it.</p>
+        <div id="suggestions" class="suggestions" aria-label="Food ideas picked for you"></div>
+        <h3 class="sub-title">Try asking Genie</h3>
+
+        <div class="chips" aria-label="Example questions to ask Genie">
+          <button class="chip" type="button" data-prompt="Order something spicy under ₹300 that arrives in 30 minutes">🌶 Spicy food under ₹300, delivered fast</button>
+          <button class="chip" type="button" data-prompt="Mujhe kuch halka khana hai, budget ₹250 ke andar, jaldi aa jaye">🗣 Hinglish mein poochho: halka khana, ₹250 ke andar</button>
+          <button class="chip" type="button" data-prompt="Build my meal in my budget of ₹500">🍱 Build my meal in ₹500</button>
+          <button class="chip" type="button" data-prompt="What is my usual order?">↩ My usual order</button>
+          <button class="chip" type="button" data-prompt="Track my latest order">📦 Where is my latest order?</button>
+        </div>
+
+        <div id="chat-messages" class="chat-messages" aria-live="polite" aria-label="Your conversation with Genie"></div>
+
+        <form id="chat-form" class="chat-form">
+          <label for="chat-input">Type what you want to eat</label>
+          <textarea id="chat-input" rows="2" placeholder="For example: “Order paneer under ₹350, no peanuts”" autocomplete="off"></textarea>
+          <div class="chat-actions">
+            <button id="voice-input" class="btn btn-secondary" type="button" aria-label="Speak instead of typing">🎤 Speak</button>
+            <button id="chat-send" class="btn btn-primary" type="submit">Ask Genie</button>
+          </div>
+          <p id="voice-status" class="muted small" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <!-- ===== Cart + orders column ===== -->
+      <aside class="column column-side" aria-label="Your food cart and delivery tracking">
+        <section class="card" aria-labelledby="cart-title">
+          <div class="panel-head">
+            <h2 id="cart-title" class="column-title">🛒 Your food cart</h2>
+            <button id="cart-refresh" class="btn btn-secondary btn-small" type="button">Check cart again</button>
+          </div>
+          <p class="section-help">These are the dishes you have chosen. You can change quantities before ordering, and add food from more than one restaurant — each sends its own parcel, with free delivery from each.</p>
+          <ol class="checkout-steps" aria-label="How ordering works">
+            <li><strong>Step 1:</strong> Choose dishes</li>
+            <li><strong>Step 2:</strong> Check the total</li>
+            <li><strong>Step 3:</strong> Say yes to place the order</li>
+          </ol>
+          <p id="cart-restaurant" class="muted small"></p>
+          <div id="cart-items" class="stack"></div>
+          <div id="cart-summary" class="cart-summary"></div>
+          <div class="btn-row">
+            <button id="cart-clear" class="btn btn-secondary" type="button">Remove all food</button>
+            <button id="cart-preview" class="btn btn-primary" type="button">Check order before placing it</button>
+          </div>
+          <p class="muted small">Checking the order does not place it. You will see the dishes and total first, and nothing is ordered until you clearly say yes.</p>
+        </section>
+
+        <section class="card" aria-labelledby="orders-title">
+          <div class="panel-head">
+            <h2 id="orders-title" class="column-title">📦 Track your orders</h2>
+            <button id="orders-refresh" class="btn btn-secondary btn-small" type="button">Check for updates</button>
+          </div>
+          <p class="section-help">See whether the restaurant accepted your order, is preparing it, or has sent it out for delivery.</p>
+          <div id="order-list" class="stack" aria-live="polite"></div>
+          <div id="order-detail" class="order-detail" hidden></div>
+        </section>
+      </aside>
+    </main>
+
+    <div id="sticky-cart-bar" class="sticky-cart-bar" hidden>
+      <span id="sticky-cart-text">Your cart is empty</span>
+      <button id="sticky-cart-checkout" class="btn btn-primary btn-small" type="button">Check order</button>
+    </div>
+    <nav class="bottom-nav" aria-label="Main sections">
+      <button type="button" data-scroll="browse-title">🍽<span>Food</span></button>
+      <button type="button" data-scroll="chat-title">🧞<span>Genie</span></button>
+      <button type="button" data-scroll="cart-title">🛒<span>Cart</span></button>
+      <button type="button" data-scroll="orders-title">📦<span>Orders</span></button>
+      <button type="button" id="bottom-nav-group">👥<span>Friends</span></button>
+    </nav>
+  </div>
+
+
+  <!-- ======================= WARN-NOT-BLOCK MODAL ======================= -->
+  <div id="override-modal" class="modal-backdrop" hidden>
+    <div class="modal override-modal" role="alertdialog" aria-modal="true" aria-labelledby="override-title" aria-describedby="override-warning-text">
+      <h2 id="override-title">⚠️ Please check this dish</h2>
+      <p id="override-warning-text" class="alert alert-warn" role="alert"></p>
+      <p class="muted small">Nothing has been added yet. Choose “Add anyway” only if you are happy with this dish.</p>
+      <div class="btn-row btn-row-end">
+        <button id="override-cancel" class="btn btn-secondary" type="button">Cancel</button>
+        <button id="override-add-anyway" class="btn btn-primary" type="button">Add anyway</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= PREVIEW / PLACE MODAL ======================= -->
+  <div id="preview-modal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="preview-title">
+      <div class="panel-head">
+        <h2 id="preview-title">Check your order before we place it</h2>
+        <button class="btn btn-secondary btn-small" type="button" data-close="preview-modal">Close</button>
+      </div>
+      <div id="preview-body"></div>
+      <p id="preview-error" class="alert alert-error" role="alert" hidden></p>
+      <label id="high-value-row" class="check-inline high-value" hidden>
+        <input id="high-value-confirm" type="checkbox">
+        <span>This order costs more than ₹2,000. I have checked it and I still want to place it.</span>
+      </label>
+      <div class="btn-row btn-row-end">
+        <button id="preview-cancel" class="btn btn-secondary" type="button">Go back and change it</button>
+        <button id="preview-place" class="btn btn-primary" type="button">Yes, place this order</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= PROFILE MODAL ======================= -->
+  <div id="profile-modal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="profile-title">
+      <div class="panel-head">
+        <h2 id="profile-title">My food preferences</h2>
+        <button class="btn btn-secondary btn-small" type="button" data-close="profile-modal">Close</button>
+      </div>
+      <p class="muted small">Tell Genie what food you eat, ingredients you must avoid, and your usual budget. Genie warns you clearly if a dish does not match — then you decide.</p>
+      <p id="profile-error" class="alert alert-error" role="alert" hidden></p>
+      <form id="profile-form" class="form" novalidate>
+        <div class="form-grid">
+          <label>Your name <input id="profile-name" type="text" autocomplete="name"></label>
+          <label>Your city <select id="profile-city"></select></label>
+        </div>
+        <label>Where should food be delivered? <input id="profile-address" type="text" autocomplete="street-address"></label>
+        <div class="form-grid">
+          <label>What food do you eat?
+            <select id="profile-diet">
+              <option value="veg">Vegetarian</option>
+              <option value="jain">Jain</option>
+              <option value="eggetarian">Eggetarian</option>
+              <option value="nonveg">Non-vegetarian</option>
+            </select>
+          </label>
+          <label>Your usual maximum budget for one order (₹)
+            <input id="profile-budget" type="number" min="0" step="50" inputmode="numeric">
+          </label>
+        </div>
+        <details class="advanced-settings">
+          <summary>Advanced location settings (optional)</summary>
+          <p class="muted small">Most people can leave this closed. Only add these numbers if you know your exact map location and want delivery times calculated from that exact spot.</p>
+          <div class="form-grid">
+            <label>Latitude (map number) <input id="profile-lat" type="number" step="any" inputmode="decimal" placeholder="Optional"></label>
+            <label>Longitude (map number) <input id="profile-lng" type="number" step="any" inputmode="decimal" placeholder="Optional"></label>
+          </div>
+        </details>
+        <fieldset class="allergens">
+          <legend>Ingredients that can make you ill — warn me about these</legend>
+          <p class="muted small">Tick every ingredient Genie must never put in your food.</p>
+          <div id="profile-allergens" class="check-row"></div>
+        </fieldset>
+        <div class="btn-row btn-row-end">
+          <button class="btn btn-secondary" type="button" data-close="profile-modal">Cancel</button>
+          <button id="profile-save" class="btn btn-primary" type="submit">Save my food preferences</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================= GROUP MODAL ======================= -->
+  <div id="group-modal" class="modal-backdrop" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="group-title">
+      <div class="panel-head">
+        <h2 id="group-title">👥 Order together with friends</h2>
+        <button class="btn btn-secondary btn-small" type="button" data-close="group-modal">Close</button>
+      </div>
+      <p class="muted small">Start a shared order, send the link to friends, and everyone can add their own dishes. You can also use the “Add to friends’ order” button beside any dish.</p>
+      <p id="group-error" class="alert alert-error" role="alert" hidden></p>
+
+      <div class="form-grid">
+        <form id="group-create-form" class="form card-inset">
+          <h3>Start a new shared order</h3>
+          <label>Name for this shared order <input id="group-name" type="text" placeholder="e.g. Friday lunch" required></label>
+          <button id="group-create" class="btn btn-primary" type="submit">Start shared order</button>
+        </form>
+        <form id="group-join-form" class="form card-inset">
+          <h3>Join a friend’s shared order</h3>
+          <label>Code your friend gave you <input id="group-code-input" type="text" placeholder="e.g. AB12CD" autocomplete="off" required></label>
+          <button id="group-join" class="btn btn-secondary" type="submit">Open shared order</button>
+        </form>
+      </div>
+
+      <section id="group-detail" hidden aria-labelledby="group-detail-title">
+        <div class="panel-head">
+          <h3 id="group-detail-title">Shared order</h3>
+          <button id="group-refresh" class="btn btn-secondary btn-small" type="button">Check for new dishes</button>
+        </div>
+        <label>Link to send to your friends
+          <span class="copy-row">
+            <input id="group-share-link" type="text" readonly>
+            <button id="group-copy" class="btn btn-primary btn-small" type="button">Copy link for friends</button>
+          </span>
+        </label>
+        <h3>Vote for dishes</h3>
+        <p class="muted small">Friends can vote for dishes they like. The most-voted dishes appear first, and anyone can add a voted dish to the shared order.</p>
+        <div id="group-votes" class="stack"></div>
+        <form id="group-vote-form" class="form card-inset">
+          <h3>Vote for a dish using its dish code</h3>
+          <div class="form-grid">
+            <label>Dish code <input id="group-vote-dish-id" type="text" placeholder="e.g. D0001" required></label>
+            <label>Your name <input id="group-vote-name" type="text" placeholder="Shown beside your vote"></label>
+          </div>
+          <button id="group-vote-submit" class="btn btn-secondary" type="submit">Vote for this dish</button>
+        </form>
+        <h3>Dishes in the shared order</h3>
+        <div id="group-items" class="stack"></div>
+        <p id="group-total" class="cart-summary"></p>
+        <div id="group-split" class="group-split"></div>
+
+        <form id="group-add-form" class="form card-inset">
+          <h3>Add a dish using its dish code</h3>
+          <p class="muted small">Every dish on a restaurant menu shows a code such as D0001. Type that code here.</p>
+          <div class="form-grid">
+            <label>Dish code <input id="group-dish-id" type="text" placeholder="e.g. D0001" required></label>
+            <label>Your name (shown beside your dish) <input id="group-guest-name" type="text" placeholder="Shown next to your dish"></label>
+            <label>How many? <input id="group-quantity" type="number" min="1" step="1" value="1" required></label>
+          </div>
+          <button id="group-add" class="btn btn-primary" type="submit">Add this dish for everyone to see</button>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
